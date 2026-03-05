@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <Reference Include="Miki1106.WebHandling">
-      <HintPath>..\..\WebHandler\bin\Debug\Miki1106.WebHandling.dll</HintPath>
+      <HintPath>..\Miki1106.WebHandling.dll</HintPath>
     </Reference>
   </ItemGroup>
 
