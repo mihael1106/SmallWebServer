@@ -1,0 +1,17 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset='utf-8'>
+        <title>Small Web Server</title>
+        <meta name='viewport' content='width=device-width, initial-scale=1'>
+    </head>
+    <body>
+        <form action="/upload/upload" method="post" enctype="multipart/form-data">
+            <label for="file">Select files:</label>
+            <input type="file" id="file" name="file" multiple><br>
+
+            <input type="submit" name="submit" id="submit" value="Upload!"><br>
+            <input type="reset" value="Reset">
+        </form>
+    </body>
+</html>
