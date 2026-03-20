@@ -39,7 +39,8 @@ namespace SmallWebServer
                     {
                         if (file != null)
                         {
-                            if (File.Exists(file.FileName))
+                            string filePath = Path.Combine("static", "misc", Path.GetFileName(file.FileName));
+                            if (File.Exists(filePath))
                             {
                                 continue;
                             }
@@ -48,7 +49,7 @@ namespace SmallWebServer
                             {
                                 Directory.CreateDirectory(Path.Combine("static", "misc"));
                             }
-                            File.WriteAllBytes(Path.Combine("static", "misc", file.FileName), file.Data);
+                            File.WriteAllBytes(filePath, file.Data);
                             fileCount++;
                         }
                         else
