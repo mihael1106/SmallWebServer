@@ -1,7 +1,11 @@
 ﻿using Miki1106.WebHandling;
 using Miki1106.WebHandling.Form;
+using Miki1106.WebHandling.Response;
 using SmallWebServer.Properties;
 using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SmallWebServer
 {
@@ -90,15 +94,15 @@ namespace SmallWebServer
                 long time = DateTime.Now.Ticks;
                 if (context.Request.QueryString["p"] == null)
                 {
-                    return new HtmlResponse("Wrong password.");
+                    return new UploadResponse(UploadStatus.Fail, "Wrong password.", DateTime.Now.Ticks - time);
                 }
                 if (context.Request.QueryString["p"] != "p")
                 {
-                    return new HtmlResponse("Wrong password.");
+                    return new UploadResponse(UploadStatus.Fail, "Wrong password.", DateTime.Now.Ticks - time);
                 }
                 if (context.Request.QueryString["f"] == null)
                 {
-                    return new HtmlResponse("No file name provided.");
+                    return new UploadResponse(UploadStatus.Fail, "No file name provided.", DateTime.Now.Ticks - time);
                 }
 
                 string dir = context.Request.QueryString["dir"];
@@ -107,7 +111,7 @@ namespace SmallWebServer
 
                 if (!path.StartsWith(Path.GetFullPath(Path.Combine("static", "misc")), StringComparison.OrdinalIgnoreCase))
                 {
-                    return new HtmlResponse("Invalid file directory.");
+                    return new UploadResponse(UploadStatus.InvalidRequest, "Invalid file directory.", DateTime.Now.Ticks - time);
                 }
 
                 string filename = Path.GetFileName(Uri.UnescapeDataString(context.Request.QueryString["f"]));
@@ -117,7 +121,7 @@ namespace SmallWebServer
 
                 if (File.Exists(filePath) && !keep)
                 {
-                    return new HtmlResponse("File already exists.\n");
+                    return new UploadResponse(UploadStatus.AlreadyExists, "File already exists.", DateTime.Now.Ticks - time);
                 }
 
                 Console.WriteLine($"Streaming file \"{filename}\".");
@@ -135,6 +139,7 @@ namespace SmallWebServer
                     catch (HttpListenerException e)
                     {
                         Console.WriteLine($"HttpListenerException (code {e.ErrorCode}): {e.Message}");
+                        Console.WriteLine("Marking for deletion");
                         deleteFile = true;
                         exc = e;
                     }
@@ -146,16 +151,63 @@ namespace SmallWebServer
                     try
                     {
                         File.Delete(filePath);
+                        Console.WriteLine("Deleted invalid file.");
                     }
                     catch (Exception)
                     {
                         Console.WriteLine("Failed to delete invalid file.");
                     }
-                    return new HtmlResponse(exc.Message + "\n" + new TimeSpan(time2 - time1).TotalMilliseconds.ToString("0.##") + "ms");
+                    return new UploadResponse(UploadStatus.Fail, exc.Message, DateTime.Now.Ticks - time);
                 }
                 Console.WriteLine("Writing took: " + new TimeSpan(time2 - time1).TotalMilliseconds.ToString("0.##") + "ms");
-                return new HtmlResponse($"Succesfully uploaded \"{filename}\".\n" + new TimeSpan(time2 - time1).TotalMilliseconds.ToString("0.##") + "ms");
+                return new UploadResponse(UploadStatus.Success, $"Succesfully uploaded \"{filename}\".", time2 - time);
             });
+        }
+
+        public enum UploadStatus
+        {
+            Success,
+            Fail,
+            AlreadyExists,
+            InvalidRequest
+        }
+
+        public class UploadResponse : ListenerResponse
+        {
+            private static readonly JsonSerializerOptions options = new()
+            {
+                IncludeFields = true,
+                WriteIndented = true,
+                Converters = {
+                        new JsonStringEnumConverter()
+                    }
+            };
+
+            private UploadJson json = new UploadJson();
+            public UploadResponse(UploadStatus status, string message, long time)
+            {
+                json.status = status;
+                json.message = message;
+                json.time = time;
+            }
+
+            private UploadResponse()
+            {
+
+            }
+
+            public override Stream GetResponse(HttpListenerContext context)
+            {
+                context.Response.ContentEncoding = Encoding.UTF8;
+                return new ByteResponse(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(json, options))).GetResponse(context);
+            }
+
+            private class UploadJson
+            {
+                public UploadStatus status;
+                public string message;
+                public long time;
+            }
         }
     }
 }
