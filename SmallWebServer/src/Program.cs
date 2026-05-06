@@ -1,4 +1,5 @@
 ﻿using Miki1106.WebHandling;
+using Miki1106.WebHandling.Static;
 using SmallWebServer.Properties;
 using System.Net;
 using System.Net.Sockets;
@@ -64,7 +65,7 @@ namespace SmallWebServer
                 }
             }
 
-            StaticHandler.StaticWeb();
+            StaticWebHandler.StaticWeb();
             Listener.Start();
             Listener.Join();
         }
